@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.LittleSteps" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#2E7D6B</item>
+        <item name="android:colorAccent">#F2A541</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+    <color name="bg">#F4F1EC</color>
+    <color name="brand">#2E7D6B</color>
+</resources>
