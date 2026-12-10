@@ -2,7 +2,7 @@
 
 A working Android app built from the CS 372 LittleSteps design: the Figma Make screens, the
 user stories, the ERD and the activity diagrams. It runs entirely on the phone (no server), so the
-APK works on any online emulator such as [Appetize.io](https://appetize.io).
+APK works on any online emulator such as (https://www.testmuai.com/android-emulator-online/)* Note only a 1 min demo can be used.
 
 - **Download:** build `app/build/outputs/apk/debug/app-debug.apk` (see below), or take the APK from the
   latest GitHub Actions run (Actions → "Build and test" → Artifacts).
@@ -88,14 +88,15 @@ Requirements: JDK 17+, Android SDK (platform 35). `local.properties` with `sdk.d
 ./gradlew :desktop:run              # same app in a browser at http://localhost:8080
 ```
 
-## Run it on Appetize.io (or any online emulator)
+## Run it on testmuAI( (or any online emulator)
 
-1. Go to [appetize.io](https://appetize.io), sign up or sign in, and choose **Upload**.
-2. Drop in `app-debug.apk` (platform: Android). No backend or account setup is needed: the database
+1. Go to https://www.testmuai.com/android-emulator-online/  Sign up or sign in
+2. Click Real Devices; ensure the platform is Android. 
+3. Drop in `app-debug.apk` (platform: Android). No backend or account setup is needed: the database
    is created and seeded on first launch.
-3. Open the app. Allow notifications when Android asks, so check-ins, Whoops Reports and doses show up as
+4. Open the app. Allow notifications when Android asks, so check-ins, Whoops Reports and doses show up as
    real notifications.
-4. Share the Appetize app link with your class or instructor.
+5. Share the Appetize app link with your class or instructor.
 
 The APK has no native code, so it runs on both x86 and ARM emulators, Android 8.0 (API 26) and newer.
 Other options that accept an APK the same way: a local Android Studio emulator (`adb install app-debug.apk`),
