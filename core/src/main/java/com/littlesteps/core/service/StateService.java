@@ -49,13 +49,17 @@ public class StateService {
             List<Row> mine = ctx.children.ofFamily(s.familyId);
             demoChild = mine.get(0).lng("child_id");
             roomId = mine.get(0).lng("classroom_id");
+        } else if (s.isTeacher()) {
+            // a teacher only ever sees their own room, so the "focus" child must come from it
+            List<Row> room = ctx.children.inRoom(s.roomId);
+            if (!room.isEmpty()) demoChild = room.get(0).lng("child_id");
         } else if (s.isDirector()) {
             roomId = ctx.children.get(DEMO_CHILD).lng("classroom_id");
         }
         Row room = ctx.children.room(roomId);
         Row childRow = ctx.children.get(demoChild);
 
-        JSONObject me = new JSONObject().put("userId", s.userId).put("role", s.role.toLowerCase()).put("name", s.displayName)
+        JSONObject me = new JSONObject().put("userId", s.userId).put("role", s.role.toLowerCase(java.util.Locale.ROOT)).put("name", s.displayName)
                 .put("first", s.displayName.replace("Dr. ", "").split(" ")[0]).put("childId", String.valueOf(demoChild))
                 .put("childFirst", childRow.str("first_name")).put("childName", childRow.str("first_name") + " " + childRow.str("last_name"))
                 .put("roomId", roomId).put("roomName", room.str("room_name"));
@@ -92,7 +96,7 @@ public class StateService {
                 doses.put(d.str("scheduled_slot"), new JSONObject().put("at", Clock.timeLabel(d.str("given_time"))).put("amt", d.str("amount_given")).put("ini", d.str("initials")).put("correction", d.bool("is_correction")));
             meds.put(new JSONObject().put("id", String.valueOf(m.lng("medication_id"))).put("kid", String.valueOf(m.lng("child_id")))
                     .put("name", m.str("medicine_name")).put("dose", m.str("dose")).put("times", new JSONArray(Arrays.asList(m.str("times_to_give").split(","))))
-                    .put("reason", m.str("reason")).put("status", m.str("status").toLowerCase().replace("handover", "handover")).put("doses", doses));
+                    .put("reason", m.str("reason")).put("status", m.str("status").toLowerCase(java.util.Locale.ROOT).replace("handover", "handover")).put("doses", doses));
         }
         o.put("meds", meds);
         o.put("doseSlots", new JSONArray(MedicationService.SLOTS));
@@ -272,7 +276,7 @@ public class StateService {
                     ev.add(new Object[]{l.str("end_time"), j.put("aid", l.lng("activity_id"))});
                     continue;
                 } else if ("Diaper".equals(t)) j = ev(id, Clock.timeLabel(l.str("start_time")), "🧷", "Diaper: " + d, "", by, null);
-                else if ("Meal".equals(t)) { String[] p = d.split("\\|", 2); j = ev(id, Clock.timeLabel(l.str("start_time")), "🍽️", "Lunch: ate " + p[0].toLowerCase(), p.length > 1 ? p[1] : "", by, null); }
+                else if ("Meal".equals(t)) { String[] p = d.split("\\|", 2); j = ev(id, Clock.timeLabel(l.str("start_time")), "🍽️", "Lunch: ate " + p[0].toLowerCase(java.util.Locale.ROOT), p.length > 1 ? p[1] : "", by, null); }
                 else { j = ev(id, Clock.timeLabel(l.str("start_time")), "🙂", "Mood: " + d, "", by, null); j.put("cat", "mood"); }
                 ev.add(new Object[]{l.str("start_time"), j.put("aid", l.lng("activity_id"))});
             }
@@ -294,7 +298,7 @@ public class StateService {
                 List<String> parts = new ArrayList<>();
                 for (Row l : ctx.activities.forChildOnDay(demoChild, y)) {
                     if ("Nap".equals(l.str("activity_type"))) parts.add("Nap " + l.str("details", ""));
-                    else if ("Meal".equals(l.str("activity_type"))) parts.add("Ate " + l.str("details", "").split("\\|")[0].toLowerCase() + " of lunch");
+                    else if ("Meal".equals(l.str("activity_type"))) parts.add("Ate " + l.str("details", "").split("\\|")[0].toLowerCase(java.util.Locale.ROOT) + " of lunch");
                     else if ("Mood".equals(l.str("activity_type"))) parts.add(l.str("details", "").replaceAll("^\\S+ ", ""));
                 }
                 out.put(ev(demoChild, "Yesterday", "🌙", "Daily report sent", String.join(" · ", parts), null, null));
@@ -345,8 +349,34 @@ public class StateService {
                     .put("callAt", a.str("call_at") == null ? "" : Clock.timeLabel(a.str("call_at"))).put("filed", a.str("state_report_filed", ""))
                     .put("ec", a.bool("emergency_contact_reached")).put("called", a.bool("parents_called"))
                     .put("resolved", a.str("resolved_at") != null).put("note", a.str("resolution_note", "")));
+            if (a.lngOrNull("child_id") != null) addCallList(out.getJSONObject(out.length() - 1), ctx.children.get(a.lng("child_id")).lng("family_id"));
         }
         return out;
+    }
+
+    /**
+     * Who the director phones for this alert, from the child's own family (A-E5.US2.AC2):
+     * the first parent, then the other guardians allowed to pick up, authorized pick-up persons and emergency contacts.
+     * Guardians under a custody restriction are never listed.
+     */
+    private void addCallList(JSONObject alert, long familyId) {
+        JSONObject parent = null;
+        JSONArray others = new JSONArray();
+        for (Row g : ctx.guardians.guardiansOf(familyId)) {
+            if (g.str("custody_restriction") != null) continue;
+            String line = fullName(g) + " (" + g.str("relationship", "Guardian").toLowerCase(java.util.Locale.ROOT) + ") · " + g.str("phone", "no phone on file");
+            if (parent == null) parent = new JSONObject().put("name", fullName(g)).put("phone", g.str("phone", ""));
+            else if (g.bool("pickup_allowed")) others.put(line);
+        }
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (Row c : ctx.guardians.pickupContacts(familyId)) {
+            if (c.str("one_time_date") != null && !c.str("one_time_date").equals(ctx.today())) continue;
+            seen.add(c.lng("contact_id"));
+            others.put(c.str("full_name") + " (" + c.str("relationship", "pick-up") + ") · " + c.str("phone", ""));
+        }
+        for (Row c : ctx.guardians.emergencyContacts(familyId))
+            if (seen.add(c.lng("contact_id"))) others.put(c.str("full_name") + " (" + c.str("relationship", "emergency contact") + ") · " + c.str("phone", ""));
+        alert.put("parent", parent == null ? JSONObject.NULL : parent).put("callList", others);
     }
 
     private JSONArray families() {

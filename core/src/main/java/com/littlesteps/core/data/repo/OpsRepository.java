@@ -23,6 +23,12 @@ public class OpsRepository {
         return db.insert("INSERT INTO safety_alert (kind, level, classroom_id, child_id, incident_id, title, body, report_summary, raised_at) VALUES (?,?,?,?,?,?,?,?,?)",
                 kind, level, roomId, childId, incidentId, title, body, report, at);
     }
+    public boolean hasActiveAccount(long guardianId) { return db.first("SELECT user_id FROM app_user WHERE guardian_id = ? AND active = 1", guardianId) != null; }
+    public boolean refusedToday(long childId, Long guardianId, Long contactId, String date) {
+        if (guardianId == null && contactId == null) return false;
+        return db.first("SELECT request_id FROM pickup_request WHERE child_id = ? AND stage = 'Refused' AND substr(requested_at,1,10) = ? AND "
+                + (guardianId != null ? "guardian_id = ?" : "contact_id = ?"), childId, date, guardianId != null ? guardianId : contactId) != null;
+    }
     public Row alert(long id) { return db.first("SELECT * FROM safety_alert WHERE alert_id = ?", id); }
     public List<Row> alerts() { return db.query("SELECT * FROM safety_alert ORDER BY raised_at DESC, alert_id DESC"); }
     public Row openAlert(String kind, long roomId) { return db.first("SELECT * FROM safety_alert WHERE kind = ? AND classroom_id = ? AND resolved_at IS NULL", kind, roomId); }

@@ -53,7 +53,7 @@ public class MediaService {
         s.requireAccessTo(ctx.children.get(childId));
         if (CheckInService.blank(item)) throw new RuleViolation("NO_ITEM", "Choose an item.");
         for (Row f : ctx.care.openFlags(childId))
-            if (f.str("item").toLowerCase().contains(item.toLowerCase())) throw new RuleViolation("DUPLICATE", item + " is already flagged today.");
+            if (f.str("item").toLowerCase(java.util.Locale.ROOT).contains(item.toLowerCase(java.util.Locale.ROOT))) throw new RuleViolation("DUPLICATE", item + " is already flagged today.");
         return ctx.care.insertFlag(childId, item, "bring".equals(kind) ? "Bring" : "Take home", ctx.today());
     }
 }

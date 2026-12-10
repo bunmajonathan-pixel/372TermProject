@@ -226,6 +226,61 @@ public class BusinessRulesTest {
         long rid = Long.parseLong(state().getJSONArray("pickupQueue").getJSONObject(0).getString("id"));
         ok("pickup.verifyId", "requestId", rid, "matches", false);
         assertEquals("in", kid(state(), MIA).getString("status"));
+        as(MARIA);
+        assertEquals("the refused person can't simply try again", "ID_REFUSED", err("pickup.request", "childId", MIA, "key", "c:1", "method", "QR").getString("code"));
+        assertEquals("ID_REFUSED", err("pickup.select", "childId", MIA, "key", "c:1").getString("code"));
+        ok("pickup.request", "childId", MIA, "key", "me", "method", "QR"); // another approved adult still can
+    }
+
+    @Test public void teacherInAnotherRoomGetsAFocusChildFromTheirOwnRoom() {
+        as(HALE);
+        JSONObject st = state();
+        String focus = st.getJSONObject("me").getString("childId");
+        assertEquals("Leo Park (13) is the only Butterflies child", "13", focus);
+        assertNotNull("the focus child is in the teacher's own list", kid(st, 13));
+        assertNull("Mia's data must not leak to the Butterflies teacher", kid(st, MIA));
+        for (int i = 0; i < st.getJSONArray("supplies").length(); i++) assertFalse(st.getJSONArray("supplies").getJSONObject(i).getString("label").contains("Bibs"));
+        ok("supply.flag", "childId", 13, "kind", "bring", "item", "Wipes");
+    }
+
+    @Test public void directorAlertsListTheChildsOwnFamilyToCall() {
+        as(KIM);
+        JSONArray alerts = state().getJSONArray("alerts");
+        JSONObject leo = null;
+        for (int i = 0; i < alerts.length(); i++) if ("injury".equals(alerts.getJSONObject(i).getString("kind"))) leo = alerts.getJSONObject(i);
+        assertNotNull(leo);
+        assertEquals("Hana Park", leo.getJSONObject("parent").getString("name"));
+        String calls = leo.getJSONArray("callList").toString();
+        assertTrue(calls, calls.contains("Ken Park"));
+        assertFalse("another family's contacts are never shown", calls.contains("Rosa Lopez") || calls.contains("Patel"));
+
+        miaCheckedInAndConfirmed();
+        as(MARIA);
+        ok("pickup.select", "childId", MIA, "key", "stranger");
+        as(KIM);
+        alerts = state().getJSONArray("alerts");
+        JSONObject pick = null;
+        for (int i = 0; i < alerts.length(); i++) if ("pickup".equals(alerts.getJSONObject(i).getString("kind"))) pick = alerts.getJSONObject(i);
+        assertEquals("Maria Lopez", pick.getJSONObject("parent").getString("name"));
+        calls = pick.getJSONArray("callList").toString();
+        assertTrue(calls, calls.contains("Carlos Lopez") && calls.contains("Ana Ruiz") && calls.contains("Rosa Lopez"));
+        assertFalse("a guardian under a court order is never on the call list", calls.contains("David"));
+    }
+
+    @Test public void onlyNotificationsForDemoAccountsReachThePhone() {
+        as(KIM);
+        api.drainNotifications();
+        ok("post.publish", "type", "News", "aud", "All families", "title", "Pajama day", "body", "Wear pajamas on Friday.");
+        List<Row> shown = api.drainNotifications();
+        for (Row n : shown) if ("Parent".equals(n.str("recipient_role"))) assertTrue("guardian " + n.lngOrNull("guardian_id"), n.lng("guardian_id") <= 2);
+        long logged = api.services().ctx.db.count("SELECT count(*) FROM notification WHERE recipient_role = 'Parent' AND (title LIKE '%Pajama%' OR body LIKE '%Pajama%')");
+        assertTrue("every family is still notified in the outbox", logged >= 13);
+    }
+
+    @Test public void seededTimesAreNeverInTheFuture() {
+        String now = api.services().ctx.now();
+        for (Row r : api.services().ctx.db.query("SELECT checkin_time AS t FROM attendance WHERE checkin_time IS NOT NULL UNION ALL SELECT incident_time FROM incident_report UNION ALL SELECT raised_at FROM safety_alert UNION ALL SELECT clock_in FROM staff_shift"))
+            assertTrue(r.str("t") + " should not be after " + now, r.str("t").compareTo(now) <= 0);
     }
 
     @Test public void photoBlockedWithoutConsent() {
