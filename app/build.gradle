@@ -1,0 +1,29 @@
+// UI shell: a native Android app hosting the LittleSteps screens in a WebView.
+// The screens call into the core service layer through a JavaScript bridge;
+// data lives in an on-device SQLite database (no server needed).
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.littlesteps.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.littlesteps.daycareconnect'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0-demo'
+    }
+    sourceSets { main { assets.srcDirs = ['../web'] } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes { release { minifyEnabled false } }
+    lint { abortOnError false; checkReleaseBuilds false }
+    testOptions { unitTests { includeAndroidResources = true; returnDefaultValues = true } }
+}
+dependencies {
+    implementation project(':core')
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation('org.robolectric:robolectric:4.12.2') {
+        // native SQLite runtime is not needed: the test uses Robolectric's LEGACY SQLite mode (sqlite4java)
+        exclude group: 'org.robolectric', module: 'nativeruntime-dist-compat'
+    }
+    testImplementation 'androidx.test:core:1.6.1'
+}

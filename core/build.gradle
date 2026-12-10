@@ -1,0 +1,8 @@
+// Core = business-logic (service) layer + data-access (repository) layer.
+// Plain Java so the same rules run on Android and in the desktop test harness.
+plugins { id 'java-library' }
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+dependencies {
+    // org.json ships inside Android; on the desktop it is added at runtime.
+    compileOnly 'org.json:json:20240303'
+}

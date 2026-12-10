@@ -1,0 +1,13 @@
+// Desktop harness: runs the same core layers on real SQLite (JDBC) for tests
+// and serves the web UI at http://localhost:8080 for quick browser demos.
+plugins { id 'application' }
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+dependencies {
+    implementation project(':core')
+    implementation 'org.json:json:20240303'
+    implementation 'org.xerial:sqlite-jdbc:3.46.1.3'
+    testImplementation 'junit:junit:4.13.2'
+}
+application { mainClass = 'com.littlesteps.desktop.DevServer' }
+run { workingDir = rootProject.projectDir }
+test { testLogging { events 'failed'; exceptionFormat 'full' } }
