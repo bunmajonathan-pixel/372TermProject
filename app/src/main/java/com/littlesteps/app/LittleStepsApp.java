@@ -57,7 +57,7 @@ public class LittleStepsApp extends Application {
                     .setContentTitle(n.str("title"))
                     .setContentText(n.str("body"))
                     .setStyle(new Notification.BigTextStyle().bigText(n.str("body")))
-                    .setSubText("To " + n.str("recipient_role").toLowerCase() + (n.bool("is_safety") ? " · safety" : ""))
+                    .setSubText("To " + n.str("recipient_role").toLowerCase(java.util.Locale.ROOT) + (n.bool("is_safety") ? " · safety" : ""))
                     .setColor(0xFF2E7D6B)
                     .setAutoCancel(true)
                     .setContentIntent(pi)

@@ -57,7 +57,7 @@ public class MedicationService {
     public void accept(Session s, long medId, boolean originalContainer, boolean labelShowsChild, boolean doseMatches) {
         s.require("Teacher");
         Row m = med(s, medId);
-        if (!"Handover".equals(m.str("status"))) throw new RuleViolation("NOT_WAITING", "This medicine was already " + m.str("status").toLowerCase() + ".");
+        if (!"Handover".equals(m.str("status"))) throw new RuleViolation("NOT_WAITING", "This medicine was already " + m.str("status").toLowerCase(java.util.Locale.ROOT) + ".");
         Row att = ctx.attendance.forDay(m.lng("child_id"), ctx.today());
         if (att == null || "Expected".equals(att.str("status")) || "CheckedOut".equals(att.str("status")))
             throw new RuleViolation("NOT_HERE", "Medicine is collected at drop-off, once the child is checked in.");
@@ -96,9 +96,9 @@ public class MedicationService {
         f.check(CheckInService.blank(initials), "initials", "Add your initials.");
         f.throwIfAny();
         String given = ctx.clock.today().atTime(t).toString();
-        long id = ctx.meds.insertDose(medId, s.staffId, given, amount.trim(), slot, initials.trim().toUpperCase(), prior != null);
+        long id = ctx.meds.insertDose(medId, s.staffId, given, amount.trim(), slot, initials.trim().toUpperCase(java.util.Locale.ROOT), prior != null);
         notify.toGuardiansOfChild(child.lng("child_id"), "dose", m.str("medicine_name") + " given",
-                child.str("first_name") + " had " + amount.trim() + " at " + Clock.timeLabel(given) + " (" + initials.trim().toUpperCase() + ").");
+                child.str("first_name") + " had " + amount.trim() + " at " + Clock.timeLabel(given) + " (" + initials.trim().toUpperCase(java.util.Locale.ROOT) + ").");
         return id;
     }
 

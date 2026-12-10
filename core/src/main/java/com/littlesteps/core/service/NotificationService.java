@@ -47,15 +47,24 @@ public class NotificationService {
         ctx.comms.setPref(guardianId, category, on);
     }
 
-    /** Turns due reminders into notifications, then returns and marks every undelivered notification. */
+    /** Turns due reminders into notifications, marks every undelivered notification as sent,
+     *  and returns the ones meant for an account that can sign in on this device. */
     public List<Row> drain() {
         for (Row r : ctx.comms.dueReminders(ctx.now())) {
             String title = "Reminder: " + r.str("reminder_type");
             ctx.comms.insertNotification("Parent", r.lng("guardian_id"), "reminder", title, r.str("message"), false, ctx.now(), null);
             ctx.comms.setReminderStatus(r.lng("reminder_id"), "Sent");
         }
-        List<Row> out = new ArrayList<>(ctx.comms.undelivered());
-        for (Row n : out) ctx.comms.markDelivered(n.lng("notification_id"));
+        // Every notice is logged as sent, but only those for someone who can sign in on this
+        // device are handed to the phone: the other 12 families' parents have no app account in
+        // the demo, and a tuition run would otherwise post a dozen identical notifications.
+        List<Row> out = new ArrayList<>();
+        for (Row n : ctx.comms.undelivered()) {
+            ctx.comms.markDelivered(n.lng("notification_id"));
+            Long g = n.lngOrNull("guardian_id");
+            if ("Parent".equals(n.str("recipient_role")) && (g == null || !ctx.ops.hasActiveAccount(g))) continue;
+            out.add(n);
+        }
         return out;
     }
 }

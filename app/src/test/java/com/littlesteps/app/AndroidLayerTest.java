@@ -68,4 +68,26 @@ public class AndroidLayerTest {
         // full reset works on Android SQLite too
         assertTrue(call(api, "demo.reset", "{}").getBoolean("ok"));
     }
+
+    /** Turkish turns "i" into a dotless "ı" when upper/lower-casing, and Arabic formats digits as ١٢٣. */
+    @Test public void worksWhenThePhoneIsSetToTurkishOrArabic() throws Exception {
+        java.util.Locale before = java.util.Locale.getDefault();
+        try {
+            for (String lang : new String[]{"tr", "ar"}) {
+                java.util.Locale.setDefault(new java.util.Locale(lang));
+                ApiRouter api = new ApiRouter(new AndroidDb(ApplicationProvider.getApplicationContext()));
+                JSONObject reset = call(api, "demo.reset", "{}");
+                assertTrue(lang + " " + reset, reset.getBoolean("ok"));
+                assertTrue(call(api, "auth.login", "{\"userId\":6}").getBoolean("ok"));
+                JSONObject me = call(api, "state", "{}").getJSONObject("data").getJSONObject("me");
+                assertEquals(lang, "director", me.getString("role"));
+                assertTrue(call(api, "auth.login", "{\"userId\":1}").getBoolean("ok"));
+                JSONObject add = call(api, "pickup.add", "{\"childId\":1,\"name\":\"Lia Ivanova\",\"rel\":\"Nanny\",\"phone\":\"3105550123\",\"photo\":true}");
+                assertTrue(lang + " " + add, add.getBoolean("ok"));
+                assertTrue(call(api, "checkin.checkIn", "{\"childId\":1,\"method\":\"PIN\",\"pin\":\"2468\"}").getBoolean("ok"));
+            }
+        } finally {
+            java.util.Locale.setDefault(before);
+        }
+    }
 }

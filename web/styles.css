@@ -108,7 +108,7 @@ textarea.in{min-height:72px;resize:vertical}
 .big-ok .circle.err{background:var(--errbg);color:var(--err)}
 .big-ok .circle.wait{background:var(--warnbg);color:var(--warn)}
 .big-ok h2{margin:0 0 4px;font-size:20px}
-.overlay{position:absolute;inset:0;background:rgba(15,20,25,.45);display:flex;align-items:flex-end;z-index:20}
+.overlay{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(15,20,25,.45);display:flex;align-items:flex-end;z-index:20}
 .sheet{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 16px 26px;max-height:86%;overflow-y:auto}
 .sheet h2{margin:0 0 6px;font-size:18px}
 .grab{width:40px;height:5px;border-radius:3px;background:#D5D9DE;margin:-6px auto 12px}

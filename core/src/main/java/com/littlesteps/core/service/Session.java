@@ -24,7 +24,7 @@ public class Session {
 
     public void require(String... roles) {
         for (String r : roles) if (r.equals(role)) return;
-        throw new RuleViolation("FORBIDDEN", "Your " + role.toLowerCase() + " account can't do that.");
+        throw new RuleViolation("FORBIDDEN", "Your " + role.toLowerCase(java.util.Locale.ROOT) + " account can't do that.");
     }
 
     /** Parents may act only on their own children; teachers only on children in their room; directors on everyone. */

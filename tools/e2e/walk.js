@@ -178,6 +178,24 @@ const base = process.argv[2] || 'http://localhost:8080/';
   await click('#roles [data-v="director"]');
   await expect('Unauthorized pick-up attempt', 'director alerted');
   await shot('director-pickup-alert');
+  await expect('Call Maria Lopez', "pick-up alert calls the child's own parent");
+  // Leo Park's serious injury: no answer -> the Park family's other contacts, never another family's
+  await click('[data-a="injCall"][data-v$="|No answer"]');
+  await expect('Ken Park', "injury alert lists the Park family's contacts");
+  if ((await text()).includes('Rosa Lopez')) throw new Error("another family's contact shown on Leo's alert");
+  await shot('director-injury-call-list');
+
+  // Butterflies teacher: only Leo Park, and More > Flag supplies works (used to crash on Mia's data)
+  await click('#roles .acct');
+  await click('[data-a="login"][data-v="5"]');
+  await expect('Leo', 'Butterflies class list');
+  if ((await page.locator('#body').innerText()).includes('Mia')) throw new Error('Sunflowers child shown to the Butterflies teacher');
+  await click('[data-a="tab"][data-v="t_more"]');
+  await click('[data-a="go"][data-v="t_supply"]');
+  await expect('For Leo', 'supply flags are for a child in his room');
+  await click('[data-a="flag"][data-v="bring:Wipes"]');
+  await expect('Wipes', 'flag saved');
+  await shot('hale-supplies');
 
   console.log('E2E OK, screenshots:', n);
   if (errors.length) { console.log('JS errors:\n' + errors.join('\n')); process.exitCode = 1; }

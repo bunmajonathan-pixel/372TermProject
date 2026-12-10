@@ -6,7 +6,9 @@
 
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// ES2017 only: older Android WebViews (Android 8/9 without updates) lack ?? , ?. , object spread and Array.flatMap.
+const flatMap = (arr, fn) => arr.reduce((all, x) => all.concat(fn(x)), []);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
 function nowT() { const d = new Date(); return fmt(d.getHours(), d.getMinutes()); }
 function fmt(h, m) { const ap = h >= 12 ? 'PM' : 'AM'; const hh = h % 12 || 12; return `${hh}:${pad(m)} ${ap}`; }
@@ -36,7 +38,7 @@ const I = {
 
 // ---------- state (read model from the service layer + UI-only state) ----------
 const kid = (id) => S.kids.find((k) => k.id === String(id));
-const initials = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2);
+const initials = (n) => esc(String(n || '').split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2));
 const av = (k, cls = '') => `<div class="av ${cls}" style="background:${k.color}">${initials(k.name)}</div>`;
 const money = (v) => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const money2 = (v) => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -150,11 +152,11 @@ SCREENS.p_morning = () => {
       <div class="row between"><b>For ${TODAY}</b><span class="pill info">Today only</span></div>
       <label class="f" for="wake">Wake-up time <span class="req">*</span></label>
       <input id="wake" type="time" class="in ${e.wake ? 'bad' : ''}" data-f="wake" value="${esc(f.wake)}" />
-      ${e.wake ? `<div class="err-t">⚠ ${e.wake}</div>` : '<div class="help-t">Helps Ms. Rivera plan Mia\'s nap.</div>'}
+      ${e.wake ? `<div class="err-t">⚠ ${esc(e.wake)}</div>` : '<div class="help-t">Helps Ms. Rivera plan Mia\'s nap.</div>'}
       <label class="f">What did Mia eat? <span class="req">*</span></label>
       <div class="chips">${foods.map((x) => `<button class="chip ${f.food === x ? 'on' : ''}" data-a="setf" data-k="food" data-v="${x}">${x}</button>`).join('')}</div>
       <input class="in ${e.food ? 'bad' : ''}" style="margin-top:8px" placeholder="Or type it (e.g., pancakes)" data-f="food" value="${esc(f.food)}" />
-      ${e.food ? `<div class="err-t">⚠ ${e.food}</div>` : ''}
+      ${e.food ? `<div class="err-t">⚠ ${esc(e.food)}</div>` : ''}
       <label class="f" for="mnotes">Notes for the teacher</label>
       <textarea id="mnotes" class="in" data-f="notes" placeholder="e.g., Slept badly, may be tired">${esc(f.notes)}</textarea>
     </div>
@@ -182,16 +184,16 @@ SCREENS.p_meds = () => {
       <h3>Add medicine for today</h3>
       <label class="f">Medicine name <span class="req">*</span></label>
       <input class="in ${e.name ? 'bad' : ''}" data-f="name" value="${esc(f.name)}" placeholder="As printed on the label, e.g., Children's Zyrtec" />
-      ${e.name ? `<div class="err-t">⚠ ${e.name}</div>` : ''}
+      ${e.name ? `<div class="err-t">⚠ ${esc(e.name)}</div>` : ''}
       <label class="f">Dose <span class="req">*</span></label>
       <input class="in ${e.dose ? 'bad' : ''}" data-f="dose" value="${esc(f.dose)}" placeholder="e.g., 2.5 mL" />
-      ${e.dose ? `<div class="err-t">⚠ ${e.dose}</div>` : ''}
+      ${e.dose ? `<div class="err-t">⚠ ${esc(e.dose)}</div>` : ''}
       <label class="f">Time(s) to give <span class="req">*</span></label>
       <div class="chips">${['9:00 AM', '12:00 PM', '3:00 PM'].map((t) => `<button class="chip ${f.times.includes(t) ? 'on' : ''}" data-a="toggleTime" data-v="${t}">${t}</button>`).join('')}</div>
-      ${e.times ? `<div class="err-t">⚠ ${e.times}</div>` : ''}
+      ${e.times ? `<div class="err-t">⚠ ${esc(e.times)}</div>` : ''}
       <label class="f">Reason <span class="req">*</span></label>
       <input class="in ${e.reason ? 'bad' : ''}" data-f="reason" value="${esc(f.reason)}" placeholder="e.g., Hay fever" />
-      ${e.reason ? `<div class="err-t">⚠ ${e.reason}</div>` : ''}
+      ${e.reason ? `<div class="err-t">⚠ ${esc(e.reason)}</div>` : ''}
     </div>
     <div class="banner info"><span class="ic">📦</span><div><b>At drop-off</b>Hand the medicine to the teacher in its <b>original labeled container</b>. If the label doesn't match this form, it will be returned and no dose given.</div></div>
     <button class="btn" data-a="saveMed">${S.medConsent ? 'Save medicine' : 'Continue to consent'}</button>`,
@@ -218,7 +220,7 @@ SCREENS.p_checkin = () => {
     body: `
     <div class="steps"><div class="on"></div><div></div><div></div></div><div class="stepcap">Step 1 of 3 · Verify you're at the center</div>
     ${S.closureToday ? `<div class="banner err"><span class="ic">⛔</span><div><b>Check-in is off today</b>The center is closed: ${esc(S.closureNote || '')}</div></div>` : ''}
-    ${u.ci.err ? `<div class="banner err"><span class="ic">⚠</span><div><b>Check-in refused</b>${u.ci.err}</div></div>` : ''}
+    ${u.ci.err ? `<div class="banner err"><span class="ic">⚠</span><div><b>Check-in refused</b>${esc(u.ci.err)}</div></div>` : ''}
     <div class="seg"><button class="${u.ci.mode === 'qr' ? 'on' : ''}" data-a="ciMode" data-v="qr">Scan QR code</button><button class="${u.ci.mode === 'pin' ? 'on' : ''}" data-a="ciMode" data-v="pin">Enter PIN</button></div>
     ${u.ci.mode === 'qr' ? `
       <div class="cam"><div class="frame"></div><div style="position:absolute;bottom:12px">Point at the QR code by the Sunflowers Room door</div></div>
@@ -251,7 +253,7 @@ SCREENS.p_timeline = () => {
 SCREENS.p_inbox = () => {
   const u = S.ui; u.ib = u.ib || 'Alerts';
   const incs = S.incidents.filter((w) => w.kid === MID()); const T = S.tuition || {};
-  const doseN = S.meds.flatMap((m) => Object.entries(m.doses || {}).map(([t, d]) => ({ m, t, d })));
+  const doseN = S.meds.reduce((all, m) => all.concat(Object.entries(m.doses || {}).map(([t, d]) => ({ m, t, d }))), []);
   let body = '';
   if (u.ib === 'Alerts') {
     body = `<div class="card list">${incs.map((w) => `<div class="item tap" data-a="go" data-v="p_incident:${w.id}"><div style="font-size:22px">🩹</div><div class="grow"><div class="t">Whoops Report: ${esc(w.location)}</div><div class="tiny">${w.time} · ${esc(w.desc.slice(0, 48))}…</div></div><span class="pill ${w.signedAt ? 'ok' : 'err'}">${w.signedAt ? 'Signed' : 'Sign'}</span></div>`).join('')}
@@ -312,7 +314,7 @@ SCREENS.p_checkout = () => {
   // step flow
   u.co = u.co || { step: 1, person: null, mode: 'qr' };
   const people = [
-    ...S.pickups.map((p) => ({ ...p, sub: `${p.rel} · ${p.verified ? 'ID verified' : 'First pick-up: bring photo ID'}` })),
+    ...S.pickups.map((p) => Object.assign({}, p, { sub: `${p.rel} · ${p.verified ? 'ID verified' : 'First pick-up: bring photo ID'}` })),
     ...(S.restricted ? [{ id: S.restricted.id, name: S.restricted.name, rel: 'Guardian', color: '#8D6E63', sub: 'Demo: restricted by court order', demo: true }] : []),
     { id: 'stranger', name: 'Unlisted adult', rel: '', color: '#9E9E9E', sub: 'Demo: not on Mia\'s list', demo: true },
   ];
@@ -358,10 +360,10 @@ SCREENS.p_pickups = () => {
       ${S.restricted ? `<div class="item"><div class="av" style="background:#8D6E63">${initials(S.restricted.name)}</div><div class="grow"><div class="t">${esc(S.restricted.name)}</div><div class="tiny">${esc(S.restricted.note)}</div><span class="pill err" style="margin-top:4px">Cannot pick up</span></div></div>` : ''}
     </div>
     ${u.addOpen ? `<div class="card"><h3>Add a pick-up person</h3>
-      <label class="f">Full name <span class="req">*</span></label><input class="in ${e.name ? 'bad' : ''}" data-f="name" value="${esc(f.name)}" placeholder="As shown on their photo ID"/>${e.name ? `<div class="err-t">⚠ ${e.name}</div>` : ''}
-      <label class="f">Relationship <span class="req">*</span></label><div class="chips">${['Grandparent', 'Aunt/Uncle', 'Family friend', 'Nanny', 'Neighbor'].map((r) => `<button class="chip ${f.rel === r ? 'on' : ''}" data-a="setf" data-k="rel" data-v="${r}">${r}</button>`).join('')}</div>${e.rel ? `<div class="err-t">⚠ ${e.rel}</div>` : ''}
-      <label class="f">Mobile phone <span class="req">*</span></label><input class="in ${e.phone ? 'bad' : ''}" type="tel" data-f="phone" value="${esc(f.phone)}" placeholder="(310) 555-0100"/>${e.phone ? `<div class="err-t">⚠ ${e.phone}</div>` : '<div class="help-t">We text them their own pick-up PIN.</div>'}
-      <label class="f">Photo <span class="req">*</span></label><button class="btn sec2" data-a="setf" data-k="photo" data-v="1">${f.photo ? '✓ Photo added' : '📷 Take or upload photo'}</button>${e.photo ? `<div class="err-t">⚠ ${e.photo}</div>` : ''}
+      <label class="f">Full name <span class="req">*</span></label><input class="in ${e.name ? 'bad' : ''}" data-f="name" value="${esc(f.name)}" placeholder="As shown on their photo ID"/>${e.name ? `<div class="err-t">⚠ ${esc(e.name)}</div>` : ''}
+      <label class="f">Relationship <span class="req">*</span></label><div class="chips">${['Grandparent', 'Aunt/Uncle', 'Family friend', 'Nanny', 'Neighbor'].map((r) => `<button class="chip ${f.rel === r ? 'on' : ''}" data-a="setf" data-k="rel" data-v="${r}">${r}</button>`).join('')}</div>${e.rel ? `<div class="err-t">⚠ ${esc(e.rel)}</div>` : ''}
+      <label class="f">Mobile phone <span class="req">*</span></label><input class="in ${e.phone ? 'bad' : ''}" type="tel" data-f="phone" value="${esc(f.phone)}" placeholder="(310) 555-0100"/>${e.phone ? `<div class="err-t">⚠ ${esc(e.phone)}</div>` : '<div class="help-t">We text them their own pick-up PIN.</div>'}
+      <label class="f">Photo <span class="req">*</span></label><button class="btn sec2" data-a="setf" data-k="photo" data-v="1">${f.photo ? '✓ Photo added' : '📷 Take or upload photo'}</button>${e.photo ? `<div class="err-t">⚠ ${esc(e.photo)}</div>` : ''}
       <div class="btns"><button class="btn sec2" data-a="addToggle">Cancel</button><button class="btn" data-a="savePickup">Save</button></div></div>`
       : '<button class="btn" data-a="addToggle">+ Add pick-up person</button>'}
     <div class="lock">🔒 Only people on this list can check Mia out. Teachers check photo ID the first time.</div>`,
@@ -378,8 +380,8 @@ SCREENS.p_snack = () => {
     body: `${S.snack.saved ? `<div class="banner ok"><span class="ic">✓</span><div><b>You're bringing ${esc(S.snack.saved.item)}</b>${esc(S.snack.saved.date)}. Reminders 7 days and 1 day before.</div></div>` : ''}
     <div class="banner warn"><span class="ic">⚠️</span><div><b>${esc(S.me.roomName)} allergy list</b>${esc(S.snack.allergyList)}</div></div>
     <div class="card"><label class="f" style="margin-top:0">Pick an open date</label>
-    <div class="chips">${dates.map(([d, taken, iso]) => `<button class="chip ${f.date === iso ? 'on' : ''}" data-a="setf" data-k="date" data-v="${iso}" ${taken ? 'disabled' : ''}>${d}${taken ? ' · taken' : ''}</button>`).join('')}</div>${e.date ? `<div class="err-t">⚠ ${e.date}</div>` : ''}
-    <label class="f">Snack you'll bring</label><input class="in ${e.item ? 'bad' : ''}" data-f="item" value="${esc(f.item)}" placeholder="e.g., Fruit cups"/>${e.item ? `<div class="err-t">⚠ ${e.item}</div>` : '<div class="help-t">Ideas: fruit cups, veggie sticks, rice cakes</div>'}</div>
+    <div class="chips">${dates.map(([d, taken, iso]) => `<button class="chip ${f.date === iso ? 'on' : ''}" data-a="setf" data-k="date" data-v="${iso}" ${taken ? 'disabled' : ''}>${d}${taken ? ' · taken' : ''}</button>`).join('')}</div>${e.date ? `<div class="err-t">⚠ ${esc(e.date)}</div>` : ''}
+    <label class="f">Snack you'll bring</label><input class="in ${e.item ? 'bad' : ''}" data-f="item" value="${esc(f.item)}" placeholder="e.g., Fruit cups"/>${e.item ? `<div class="err-t">⚠ ${esc(e.item)}</div>` : '<div class="help-t">Ideas: fruit cups, veggie sticks, rice cakes</div>'}</div>
     <button class="btn" data-a="saveSnack">Sign up</button>`,
     help: 'Taken dates are greyed out. Snacks are checked against the class allergy list.',
     notes: { stories: ['P-E7.US1.AC2 (MH)', 'P-E7.US1.AC1', 'P-E7.US1.AC3'], h: { H5: 'Taken dates are disabled; the allergy list is shown before typing.', H9: 'Rejection names the allergen and suggests safe snacks.' } },
@@ -424,7 +426,7 @@ function ratioCard() {
   const pct = Math.min(100, S.staff ? (r / S.limit) * 100 : 100);
   return `<div class="card"><div class="row between"><div><b>Ratio 1:${S.staff ? r.toFixed(1).replace('.0', '') : '—'}</b> <span class="tiny">state limit 1:${S.limit}</span></div><span class="pill ${over ? 'err' : pct > 85 ? 'warn' : 'ok'}">${over ? 'Over limit' : 'Within limit'}</span></div>
   <div class="ratio"><div style="width:${pct}%;background:${over ? 'var(--err)' : pct > 85 ? 'var(--accent)' : 'var(--ok)'}"></div></div>
-  <div class="row between"><span class="tiny">${n} children in room · ${S.staff} staff clocked in</span><span class="row" style="gap:6px"><button class="btn sm sec2" data-a="staff" data-v="-1" aria-label="Staff clock out">− Staff</button><button class="btn sm sec2" data-a="staff" data-v="1" aria-label="Staff clock in">+ Staff</button></span></div>
+  <div class="row between"><span class="tiny">${n} ${n === 1 ? 'child' : 'children'} in room · ${S.staff} staff clocked in</span><span class="row" style="gap:6px"><button class="btn sm sec2" data-a="staff" data-v="-1" aria-label="Staff clock out">− Staff</button><button class="btn sm sec2" data-a="staff" data-v="1" aria-label="Staff clock in">+ Staff</button></span></div>
   ${over ? `<div class="banner err" style="margin:10px 0 0"><span class="ic">⚠</span><div><b>Over the state limit</b>${S.floatAssigned ? `Float teacher ${esc(S.floatAssigned)} is on the way.` : 'The director has been alerted to send a float teacher.'}</div></div>` : ''}</div>`;
 }
 SCREENS.t_dash = () => {
@@ -500,7 +502,7 @@ SCREENS.t_meds = () => {
       ${[['a', 'Original labeled pharmacy container'], ['b', `Label shows ${esc(kid(m.kid).name)}`], ['c', `Medicine and dose match the consent (${esc(m.dose)})`]].map(([key, l]) => `<div class="check ${c[key] ? 'on' : ''}" data-a="medCheck" data-v="${m.id}:${key}"><span class="box">${c[key] ? '✓' : ''}</span><div>${l}</div></div>`).join('')}
       <div class="btns"><button class="btn danger" data-a="medReturn" data-v="${m.id}">Doesn't match: return</button><button class="btn" data-a="medAccept" data-v="${m.id}" ${all ? '' : 'disabled'}>Accept & schedule</button></div></div>`; }).join('') : '<div class="card empty"><span class="em">📦</span>No medicine waiting to be collected.</div>'}
     <div class="sec">Doses today</div>
-    ${acc.length ? `<div class="card list">${acc.flatMap((m) => m.times.map((t) => { const d = (m.doses || {})[t]; return `<div class="item"><div class="grow"><div class="t">${t} · ${esc(kid(m.kid).first)}: ${esc(m.name)}</div><div class="tiny">${d ? `Given ${d.at} · ${esc(d.amt)} · ${esc(d.ini)}` : esc(m.dose)}</div></div>${d ? `<span class="pill ok">Given</span><button class="btn sm sec2" data-a="doseOpen" data-v="${m.id}|${t}">Record</button>` : `<button class="btn sm" data-a="doseOpen" data-v="${m.id}|${t}">Record dose</button>`}</div>`; })).join('')}</div>` : '<div class="card empty"><span class="em">💊</span>No doses scheduled yet. Accepted medicine appears here.</div>'}`,
+    ${acc.length ? `<div class="card list">${flatMap(acc, (m) => m.times.map((t) => { const d = (m.doses || {})[t]; return `<div class="item"><div class="grow"><div class="t">${t} · ${esc(kid(m.kid).first)}: ${esc(m.name)}</div><div class="tiny">${d ? `Given ${d.at} · ${esc(d.amt)} · ${esc(d.ini)}` : esc(m.dose)}</div></div>${d ? `<span class="pill ok">Given</span><button class="btn sm sec2" data-a="doseOpen" data-v="${m.id}|${t}">Record</button>` : `<button class="btn sm" data-a="doseOpen" data-v="${m.id}|${t}">Record dose</button>`}</div>`; })).join('')}</div>` : '<div class="card empty"><span class="em">💊</span>No doses scheduled yet. Accepted medicine appears here.</div>'}`,
     help: 'Only accept medicine when all three boxes are true. If anything differs, return it to the parent. No dose is scheduled.',
     notes: { stories: ['T-E1.US2', 'T-E1.US2.AC1', 'T-E1.US2.AC2', 'T-E2.US2', 'T-E2.US2.AC1', 'T-E2.US2.AC2', 'P-E1.US2.AC7'], h: { H5: 'Accept stays disabled until every label check is ticked; duplicate doses trigger a warning.', H6: 'Consent details sit beside the label checklist, so nothing is remembered.', H1: 'Each dose shows Given with time and initials.' } },
   };
@@ -547,12 +549,12 @@ SCREENS.t_incident = () => {
     body: `${errCount ? `<div class="banner err"><span class="ic">⚠</span><div><b>${errCount} required field${errCount > 1 ? 's' : ''} missing</b>The report is not saved until they're filled in. They're highlighted below.</div></div>` : ''}
     <div class="card">
       <label class="f" style="margin-top:0">Child <span class="req">*</span></label>
-      <div class="chips">${S.kids.filter((k) => k.status === 'in').map((k) => `<button class="chip ${f.kid === k.id ? 'on' : ''}" data-a="setf" data-k="kid" data-v="${k.id}">${k.first}</button>`).join('')}</div>${e.kid ? `<div class="err-t">⚠ ${e.kid}</div>` : ''}
+      <div class="chips">${S.kids.filter((k) => k.status === 'in').map((k) => `<button class="chip ${f.kid === k.id ? 'on' : ''}" data-a="setf" data-k="kid" data-v="${k.id}">${k.first}</button>`).join('')}</div>${e.kid ? `<div class="err-t">⚠ ${esc(e.kid)}</div>` : ''}
       <label class="f">Time <span class="req">*</span></label><input type="time" class="in ${e.time ? 'bad' : ''}" data-f="time" value="${esc(f.time)}"/>
-      <label class="f">Location <span class="req">*</span></label><div class="chips">${['Classroom', 'Playground', 'Nap room', 'Bathroom', 'Hallway'].map((x) => `<button class="chip ${f.location === x ? 'on' : ''}" data-a="setf" data-k="location" data-v="${x}">${x}</button>`).join('')}</div>${e.location ? `<div class="err-t">⚠ ${e.location}</div>` : ''}
-      <label class="f">What happened <span class="req">*</span></label><textarea class="in ${e.desc ? 'bad' : ''}" data-f="desc" placeholder="Facts only, e.g., Fell off the bench and bumped forehead">${esc(f.desc)}</textarea>${e.desc ? `<div class="err-t">⚠ ${e.desc}</div>` : ''}
-      <label class="f">Treatment given <span class="req">*</span></label><div class="chips" style="margin-bottom:6px">${['Cleaned', 'Bandaged', 'Ice pack', 'Comforted'].map((x) => `<button class="chip" data-a="addTreat" data-v="${x}">+ ${x}</button>`).join('')}</div><textarea class="in ${e.treat ? 'bad' : ''}" data-f="treat">${esc(f.treat)}</textarea>${e.treat ? `<div class="err-t">⚠ ${e.treat}</div>` : ''}
-      <label class="f">Witnesses <span class="req">*</span></label><input class="in ${e.wit ? 'bad' : ''}" data-f="wit" value="${esc(f.wit)}" placeholder="e.g., Mr. Okafor"/>${e.wit ? `<div class="err-t">⚠ ${e.wit}</div>` : ''}
+      <label class="f">Location <span class="req">*</span></label><div class="chips">${['Classroom', 'Playground', 'Nap room', 'Bathroom', 'Hallway'].map((x) => `<button class="chip ${f.location === x ? 'on' : ''}" data-a="setf" data-k="location" data-v="${x}">${x}</button>`).join('')}</div>${e.location ? `<div class="err-t">⚠ ${esc(e.location)}</div>` : ''}
+      <label class="f">What happened <span class="req">*</span></label><textarea class="in ${e.desc ? 'bad' : ''}" data-f="desc" placeholder="Facts only, e.g., Fell off the bench and bumped forehead">${esc(f.desc)}</textarea>${e.desc ? `<div class="err-t">⚠ ${esc(e.desc)}</div>` : ''}
+      <label class="f">Treatment given <span class="req">*</span></label><div class="chips" style="margin-bottom:6px">${['Cleaned', 'Bandaged', 'Ice pack', 'Comforted'].map((x) => `<button class="chip" data-a="addTreat" data-v="${x}">+ ${x}</button>`).join('')}</div><textarea class="in ${e.treat ? 'bad' : ''}" data-f="treat">${esc(f.treat)}</textarea>${e.treat ? `<div class="err-t">⚠ ${esc(e.treat)}</div>` : ''}
+      <label class="f">Witnesses <span class="req">*</span></label><input class="in ${e.wit ? 'bad' : ''}" data-f="wit" value="${esc(f.wit)}" placeholder="e.g., Mr. Okafor"/>${e.wit ? `<div class="err-t">⚠ ${esc(e.wit)}</div>` : ''}
       <label class="f">Photo of treated injury</label><button class="btn sec2" data-a="setf" data-k="photo" data-v="${f.photo ? '' : '1'}">${f.photo ? '✓ Photo attached (tap to remove)' : '📷 Attach photo (optional)'}</button>
       <div class="item" style="display:flex;gap:10px;align-items:center;margin-top:14px"><div style="flex:1"><b>Needs medical care</b><div class="tiny">Marks the report serious and sends an urgent alert to the director.</div></div><button class="switch ${f.serious ? 'on' : ''}" data-a="setf" data-k="serious" data-v="${f.serious ? '' : '1'}"></button></div>
     </div>
@@ -594,14 +596,14 @@ SCREENS.d_alerts = () => {
   const open = S.alerts.filter((a) => !a.resolved); const done = S.alerts.filter((a) => a.resolved);
   const card = (a) => {
     let act = '';
-    if (a.kind === 'ratio') act = `<label class="f">Assign float teacher</label><div class="chips">${['Mr. Hale (Butterflies)', 'Ms. Diaz (Office)', 'Ms. Park (Float)'].map((x) => `<button class="chip" data-a="assignFloat" data-v="${a.id}|${x}">${x}</button>`).join('')}</div>`;
+    if (a.kind === 'ratio') act = `<label class="f">Assign float teacher</label><div class="chips">${['Mr. Hale (Butterflies)', 'Ms. Diaz (Office)', 'Ms. Park (Float)'].filter((x) => !(a.room && x.indexOf('(' + a.room.split(' ')[0] + ')') >= 0)).map((x) => `<button class="chip" data-a="assignFloat" data-v="${a.id}|${x}">${x}</button>`).join('')}</div>`;
     if (a.kind === 'injury') act = `${a.report ? `<div class="tiny" style="margin:6px 0">Whoops Report: ${esc(a.report)}</div>` : ''}
       <div class="sec" style="margin-top:10px">Call parents</div>${a.call ? `<div class="pill ${a.call === 'Reached' ? 'ok' : 'warn'}">${a.call === 'Reached' ? '✓ Parents reached ' + a.callAt : 'No answer ' + a.callAt}</div>` : `<div class="btns"><button class="btn sm" data-a="injCall" data-v="${a.id}|Reached">📞 Reached parents</button><button class="btn sm sec2" data-a="injCall" data-v="${a.id}|No answer">No answer</button></div>`}
-      ${a.call === 'No answer' ? `<div class="banner warn" style="margin-top:8px"><span class="ic">📇</span><div style="flex:1"><b>Call emergency contacts</b>1. Rosa Lopez (aunt) · (310) 555-0199<br>2. Dr. Patel (pediatrician) · (310) 555-0110${a.ec ? '<div class="pill ok" style="margin-top:6px">✓ Emergency contact reached</div>' : '<div style="margin-top:6px"><button class="btn sm" data-a="injEC" data-v="' + a.id + '">Log: contact reached</button></div>'}</div></div>` : ''}
+      ${a.call === 'No answer' ? `<div class="banner warn" style="margin-top:8px"><span class="ic">📇</span><div style="flex:1"><b>Call the family's other contacts</b>${(a.callList || []).length ? a.callList.map((c, i) => (i + 1) + '. ' + esc(c)).join('<br>') : 'No other guardians or contacts on file.'}${a.ec ? '<div class="pill ok" style="margin-top:6px">✓ Emergency contact reached</div>' : '<div style="margin-top:6px"><button class="btn sm" data-a="injEC" data-v="' + a.id + '">Log: contact reached</button></div>'}</div></div>` : ''}
       <label class="f">State report filed on</label><input type="date" class="in" data-alert="${a.id}" value="${esc(a.filed)}"/>
       <div class="btns"><button class="btn sm" data-a="resolve" data-v="${a.id}" ${(a.call === 'Reached' || a.ec) && a.filed ? '' : 'disabled'}>Close alert</button></div>
       ${!((a.call === 'Reached' || a.ec) && a.filed) ? '<div class="tiny">Log the call and the filing date to close.</div>' : ''}`;
-    if (a.kind === 'pickup') act = `<div class="banner info" style="margin:8px 0 0"><span class="ic">🧒</span><div>The child is staying in care in the ${esc(a.room)}.</div></div><div class="btns"><button class="btn sm" data-a="pickCall" data-v="${a.id}">📞 Call Maria Lopez</button><button class="btn sm sec2" data-a="resolve" data-v="${a.id}" ${a.called ? '' : 'disabled'}>Close alert</button></div>`;
+    if (a.kind === 'pickup') act = `<div class="banner info" style="margin:8px 0 0"><span class="ic">🧒</span><div>The child is staying in care in the ${esc(a.room)}.</div></div><div class="btns"><button class="btn sm" data-a="pickCall" data-v="${a.id}">📞 Call ${a.parent ? esc(a.parent.name) + (a.parent.phone ? ' · ' + esc(a.parent.phone) : '') : 'the parents'}</button><button class="btn sm sec2" data-a="resolve" data-v="${a.id}" ${a.called ? '' : 'disabled'}>Close alert</button></div>`;
     return `<div class="card" style="border-left:5px solid ${a.level === 'urgent' ? 'var(--err)' : 'var(--accent)'}"><div class="row between"><span class="pill ${a.level === 'urgent' ? 'err' : 'warn'}">${{ ratio: 'Ratio', injury: 'Serious injury', pickup: 'Pick-up' }[a.kind]}</span><span class="tiny">${a.at}</span></div><h3 style="margin-top:8px">${esc(a.title)}</h3><div class="muted">${esc(a.body)}</div>${act}</div>`;
   };
   return {
@@ -623,7 +625,7 @@ SCREENS.d_post = () => {
       <label class="f" style="margin-top:0">Send to <span class="req">*</span></label><div class="chips">${['All families', 'Sunflowers Room', 'Butterflies Room', 'Ladybugs Room'].map((x) => `<button class="chip ${f.aud === x ? 'on' : ''}" data-a="setf" data-k="aud" data-v="${x}">${x}</button>`).join('')}</div>
       <div class="help-t">${(S.audienceCounts || {})[f.aud] || 0} families will get a notice right away.</div>
       ${f.type === 'Closure' ? `<label class="f">Closure date <span class="req">*</span></label><input type="date" class="in" data-f="date" value="${esc(f.date)}"/><div class="help-t">Check-in is turned off for everyone on this date.</div>` : ''}
-      <label class="f">Title <span class="req">*</span></label><input class="in ${e.title ? 'bad' : ''}" data-f="title" value="${esc(f.title)}" placeholder="${f.type === 'Closure' ? 'e.g., Closed Monday for staff training' : 'e.g., Pajama day Friday'}"/>${e.title ? `<div class="err-t">⚠ ${e.title}</div>` : ''}
+      <label class="f">Title <span class="req">*</span></label><input class="in ${e.title ? 'bad' : ''}" data-f="title" value="${esc(f.title)}" placeholder="${f.type === 'Closure' ? 'e.g., Closed Monday for staff training' : 'e.g., Pajama day Friday'}"/>${e.title ? `<div class="err-t">⚠ ${esc(e.title)}</div>` : ''}
       <label class="f">Message</label><textarea class="in" data-f="body">${esc(f.body)}</textarea>
     </div>
     <div class="sec">Preview</div><div class="card"><span class="pill ${f.type === 'Closure' ? 'err' : 'info'}">${f.type}</span><h3 style="margin-top:8px">${esc(f.title || 'Title')}</h3><div class="muted">${esc(f.body || 'Message')}</div></div>
@@ -762,7 +764,7 @@ const A = {
     run('checkin.morningLog', { childId: MID(), wake: f.wake || '', food: f.food || '', notes: f.notes || '' }, {
       then: () => { S.stack.parent.pop(); },
       ok: 'Morning log saved',
-      undo: () => (prev ? quiet('checkin.morningLog', { childId: MID(), ...prev }) : quiet('checkin.clearMorningLog', { childId: MID() })),
+      undo: () => (prev ? quiet('checkin.morningLog', Object.assign({ childId: MID() }, prev)) : quiet('checkin.clearMorningLog', { childId: MID() })),
     });
   },
   toggleTime: (v) => { const t = S.f.times; const i = t.indexOf(v); i >= 0 ? t.splice(i, 1) : t.push(v); delete (S.errs || {}).times; render(); },
@@ -780,7 +782,7 @@ const A = {
   },
   signConsent: () => {
     const n = $('signName').value.trim();
-    run('meds.add', { ...A._pendingMed, signature: n }, {
+    run('meds.add', Object.assign({}, A._pendingMed, { signature: n }), {
       ok: 'Consent signed and medicine saved. Hand it to the teacher at drop-off.', then: () => { S.f = { times: [] }; S.modal = null; },
       onErr: (e) => { if (e.code === 'SIGNATURE') { $('signErr').style.display = 'flex'; return true; } S.modal = null; return false; },
     });
