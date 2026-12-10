@@ -13,7 +13,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Business-rule tests (desktop, real SQLite)
         run: ./gradlew :desktop:test
       - name: Android layer tests (Robolectric)
