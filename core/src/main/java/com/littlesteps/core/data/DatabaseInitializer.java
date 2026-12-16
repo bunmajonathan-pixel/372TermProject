@@ -9,7 +9,7 @@ import java.util.List;
 
 /** Creates the schema from db/schema.sql (a classpath resource shared by Android and desktop). */
 public final class DatabaseInitializer {
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2; // bump whenever the schema or the demo seed changes
 
     private DatabaseInitializer() {}
 
@@ -38,7 +38,7 @@ public final class DatabaseInitializer {
             db.exec("DROP TABLE IF EXISTS " + r.str("name"));
         }
         for (String s : schemaStatements()) {
-            if (s.toUpperCase().startsWith("PRAGMA")) continue;
+            if (s.toUpperCase(java.util.Locale.ROOT).startsWith("PRAGMA")) continue;
             db.exec(s);
         }
         db.exec("PRAGMA foreign_keys = ON");

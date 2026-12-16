@@ -1,0 +1,7 @@
+<resources>
+    <!-- Android 8.1+: dark navigation-bar buttons on a white bar. -->
+    <style name="Theme.LittleSteps" parent="Theme.LittleSteps.Base">
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

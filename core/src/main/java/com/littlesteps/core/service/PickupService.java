@@ -89,6 +89,8 @@ public class PickupService {
         s.requireAccessTo(child);
         Person p = resolve(s, child, key);
         if (p.block != null) { block(child, p); return false; }
+        if (ctx.ops.refusedToday(childId, p.guardianId, p.contactId, ctx.today()))
+            throw new RuleViolation("ID_REFUSED", "Release to " + p.name + " was refused today after a photo-ID mismatch. Choose another approved adult.");
         return true;
     }
 
@@ -112,6 +114,9 @@ public class PickupService {
         if (open != null && ("Requested".equals(open.str("stage")) || "VerifyId".equals(open.str("stage")))) throw new RuleViolation("IN_PROGRESS", "A pick-up is already in progress.");
         Person p = resolve(s, child, key);
         if (p.block != null) throw new RuleViolation("BLOCKED", p.block).alsoRecord(() -> block(child, p));
+        // P-E3.US2.AC4: after a photo-ID mismatch the same person can't simply try again today.
+        if (ctx.ops.refusedToday(childId, p.guardianId, p.contactId, ctx.today()))
+            throw new RuleViolation("ID_REFUSED", "Release to " + p.name + " was refused today after a photo-ID mismatch. The director is contacting the parents; choose another approved adult.");
         if (!ctx.incidents.unsigned(childId).isEmpty()) throw new RuleViolation("INCIDENT_UNSIGNED", "Sign the Whoops Report before check-out.");
         String stage = p.verified ? "Requested" : "VerifyId";
         ctx.ops.insertPickup(childId, p.guardianId, p.contactId, p.name, p.rel, stage, null, method, ctx.now());

@@ -113,7 +113,7 @@ public class CommsService {
                 String[] words = ALLERGEN_WORDS.get(allergen);
                 if (words == null) continue;
                 for (String w : words) if (low.contains(w)) {
-                    f.check(true, "item", "\"" + item.trim() + "\" may contain " + allergen.toLowerCase() + ", which is on the class allergy list. Please choose another snack, like fruit cups or veggie sticks.");
+                    f.check(true, "item", "\"" + item.trim() + "\" may contain " + allergen.toLowerCase(java.util.Locale.ROOT) + ", which is on the class allergy list. Please choose another snack, like fruit cups or veggie sticks.");
                 }
             }
         }

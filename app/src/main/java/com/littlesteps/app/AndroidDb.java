@@ -32,7 +32,7 @@ public class AndroidDb extends SQLiteOpenHelper implements Db {
     }
 
     @Override public void exec(String sql, Object... args) {
-        String t = sql.trim().toUpperCase();
+        String t = sql.trim().toUpperCase(java.util.Locale.ROOT);
         if (t.startsWith("PRAGMA")) {
             if (t.contains("FOREIGN_KEYS")) db.setForeignKeyConstraintsEnabled(t.contains("ON"));
             else db.execSQL(sql);

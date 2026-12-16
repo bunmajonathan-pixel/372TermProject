@@ -4,7 +4,6 @@ import com.littlesteps.core.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
 
 /**
@@ -47,7 +46,7 @@ public final class DemoSeeder {
         for (int i = 0; i < kids.length; i++) {
             int id = i + 1;
             String last = (String) kids[i][1];
-            db.exec("INSERT INTO family VALUES (?,?,?, 'Active')", id, last, parents[i].toLowerCase() + "." + last.toLowerCase() + "@example.com");
+            db.exec("INSERT INTO family VALUES (?,?,?, 'Active')", id, last, parents[i].toLowerCase(java.util.Locale.ROOT) + "." + last.toLowerCase(java.util.Locale.ROOT) + "@example.com");
             int room = id == 13 ? 2 : 1;
             String dob = id == 1 ? "2024-03-03" : today.minusMonths(20 + i).withDayOfMonth(Math.min(28, 3 + i)).toString();
             db.exec("INSERT INTO child VALUES (?,?,?,?,?,?,?,?,?)", id, id, room, kids[i][0], last, dob, today.minusMonths(8).withDayOfMonth(1).toString(),
@@ -62,11 +61,12 @@ public final class DemoSeeder {
         for (int i = 1; i < kids.length; i++) {
             int fam = i + 1;
             db.exec("INSERT INTO guardian (family_id, first_name, last_name, phone, email, checkin_pin, relationship) VALUES (?,?,?,?,?,?, 'Parent')",
-                    fam, parents[i], kids[i][1], String.format("(310) 555-%04d", 200 + i), parents[i].toLowerCase() + "@example.com", String.format("%04d", 1000 + i * 37));
+                    fam, parents[i], kids[i][1], String.format(java.util.Locale.US, "(310) 555-%04d", 200 + i), parents[i].toLowerCase(java.util.Locale.ROOT) + "@example.com", String.format(java.util.Locale.US, "%04d", 1000 + i * 37));
         }
         db.exec("INSERT INTO contact VALUES (1,1,'Ana Ruiz','Grandmother','(310) 555-0144','photo://ana',0,1,0,NULL)");
         db.exec("INSERT INTO contact VALUES (2,1,'Rosa Lopez','aunt','(310) 555-0199',NULL,1,0,0,NULL)");
         db.exec("INSERT INTO contact VALUES (3,1,'Dr. Patel','pediatrician','(310) 555-0110',NULL,1,0,0,NULL)");
+        db.exec("INSERT INTO contact VALUES (4,13,'Ken Park','grandfather','(310) 555-0233',NULL,1,1,1,NULL)");
 
         // media consent for everyone except Zoe (5)
         for (int id = 1; id <= kids.length; id++) {
@@ -76,11 +76,12 @@ public final class DemoSeeder {
         }
 
         // today's attendance: Noah..Owen present (2..10). Mia, Chloe and Leo Rossi not in yet. Leo Park present in Butterflies.
+        LocalDateTime leoIn = past(clock, today.atTime(7, 55), 20);
         for (int id = 2; id <= 10; id++) {
-            LocalDateTime in = today.atTime(7, 30).plusMinutes((id - 1) * 3L);
+            LocalDateTime in = past(clock, today.atTime(7, 30).plusMinutes((id - 1) * 3L), 40 - id * 3);
             db.exec("INSERT INTO attendance (child_id, attend_date, checkin_time, status, confirmed_by_staff_id, checkin_method) VALUES (?,?,?, 'Present', 1, 'QR')", id, t, in.toString());
         }
-        db.exec("INSERT INTO attendance (child_id, attend_date, checkin_time, status, confirmed_by_staff_id, checkin_method) VALUES (13,?,?, 'Present', 3, 'PIN')", t, today.atTime(7, 55).toString());
+        db.exec("INSERT INTO attendance (child_id, attend_date, checkin_time, status, confirmed_by_staff_id, checkin_method) VALUES (13,?,?, 'Present', 3, 'PIN')", t, leoIn.toString());
 
         // yesterday: Mia's full day, used for the "Daily report sent" entry and an unsigned Whoops Report
         db.exec("INSERT INTO attendance (child_id, checkout_guardian_id, attend_date, checkin_time, checkout_time, wake_time, breakfast, morning_notes, status, confirmed_by_staff_id, checkin_method) "
@@ -93,17 +94,19 @@ public final class DemoSeeder {
                 yesterday.atTime(10, 20).toString(), yesterday.atTime(10, 31).toString());
 
         // serious injury this morning in the Butterflies Room -> open director alert
-        LocalDateTime inj = today.atTime(9, 5);
-        if (inj.isAfter(clock.now().minusMinutes(5))) inj = clock.now().minusMinutes(Math.min(5, clock.now().toLocalTime().toSecondOfDay() / 60)).withSecond(0);
+        // never before Leo arrived, never in the future (the demo can be opened at any hour)
+        LocalDateTime inj = past(clock, today.atTime(9, 5), 8);
+        if (inj.isBefore(leoIn)) inj = leoIn;
+        LocalDateTime injSent = inj.plusMinutes(4).isAfter(clock.now()) ? inj : inj.plusMinutes(4);
         long incId = db.insert("INSERT INTO incident_report (child_id, staff_id, incident_time, location, description, treatment, witnesses, photo_url, severity, sent_at) VALUES (13,3,?, 'Playground', "
-                + "'Fell from climber, possible wrist injury.', 'Ice applied, arm supported with a sling', 'Mr. Hale', NULL, 'Serious', ?)", inj.toString(), inj.plusMinutes(4).toString());
+                + "'Fell from climber, possible wrist injury.', 'Ice applied, arm supported with a sling', 'Mr. Hale', NULL, 'Serious', ?)", inj.toString(), injSent.toString());
         db.exec("INSERT INTO safety_alert (kind, level, classroom_id, child_id, incident_id, title, body, report_summary, raised_at) VALUES ('injury','urgent',2,13,?, "
-                + "'Serious injury: Leo Park (Butterflies)', 'Fell from climber, possible wrist injury. Ice applied; needs medical check.', 'Ice applied, arm supported with a sling. Witnesses: Mr. Hale', ?)", incId, inj.plusMinutes(4).toString());
+                + "'Serious injury: Leo Park (Butterflies)', 'Fell from climber, possible wrist injury. Ice applied; needs medical check.', 'Ice applied, arm supported with a sling. Witnesses: Mr. Hale', ?)", incId, injSent.toString());
 
         // staff on shift
-        db.exec("INSERT INTO staff_shift (staff_id, classroom_id, shift_date, clock_in) VALUES (1,1,?,?)", t, today.atTime(7, 0).toString());
-        db.exec("INSERT INTO staff_shift (staff_id, classroom_id, shift_date, clock_in) VALUES (2,1,?,?)", t, today.atTime(7, 15).toString());
-        db.exec("INSERT INTO staff_shift (staff_id, classroom_id, shift_date, clock_in) VALUES (3,2,?,?)", t, today.atTime(7, 0).toString());
+        db.exec("INSERT INTO staff_shift (staff_id, classroom_id, shift_date, clock_in) VALUES (1,1,?,?)", t, past(clock, today.atTime(7, 0), 50).toString());
+        db.exec("INSERT INTO staff_shift (staff_id, classroom_id, shift_date, clock_in) VALUES (2,1,?,?)", t, past(clock, today.atTime(7, 15), 45).toString());
+        db.exec("INSERT INTO staff_shift (staff_id, classroom_id, shift_date, clock_in) VALUES (3,2,?,?)", t, past(clock, today.atTime(7, 0), 50).toString());
 
         // supplies for Mia
         db.exec("INSERT INTO supply_flag (child_id, item, flag_type, flag_date, resolved) VALUES (1,'Bibs (last clean one used)','Bring',?,0)", t);
@@ -141,7 +144,7 @@ public final class DemoSeeder {
             long inv = db.insert("INSERT INTO invoice (family_id, billing_month, due_date, grace_end_date, amount_due, late_fee, status) VALUES (?,?,?,?,?,0,'Open')",
                     fam, first.toString(), first.toString(), first.plusDays(9).toString(), amt);
             double paid = (fam == 1 || fam == 12) ? 0 : fam == 4 ? 600 : amt;
-            if (paid > 0) db.exec("INSERT INTO payment (invoice_id, payment_date, amount, method, receipt_number) VALUES (?,?,?, 'Card', ?)", inv, first.plusDays(fam % 5).toString(), paid, String.format("R-%05d", 1000 + fam));
+            if (paid > 0) db.exec("INSERT INTO payment (invoice_id, payment_date, amount, method, receipt_number) VALUES (?,?,?, 'Card', ?)", inv, first.plusDays(fam % 5).toString(), paid, String.format(java.util.Locale.US, "R-%05d", 1000 + fam));
             if (paid >= amt) db.exec("UPDATE invoice SET status = 'Paid' WHERE invoice_id = ?", inv);
         }
         db.exec("INSERT INTO payment_plan (family_id, start_date, end_date, installment_amount, status) VALUES (4,?,?,575,'Active')", first.toString(), first.plusMonths(1).toString());
@@ -157,6 +160,17 @@ public final class DemoSeeder {
         db.exec("INSERT INTO app_setting VALUES ('schema_version', ?)", String.valueOf(DatabaseInitializer.SCHEMA_VERSION));
         db.exec("INSERT INTO app_setting VALUES ('seeded_on', ?)", t);
         db.exec("INSERT INTO app_setting VALUES ('clock_offset_days', '0')");
-        LocalTime.now(); // keep import used on all platforms
+    }
+
+    /**
+     * Seeded "earlier today" times must not be in the future when the demo opens early in the morning.
+     * A time later than now becomes {@code minutesAgo} before now (but never before midnight).
+     */
+    static LocalDateTime past(Clock clock, LocalDateTime when, int minutesAgo) {
+        LocalDateTime now = clock.now().withSecond(0).withNano(0);
+        if (!when.isAfter(now)) return when;
+        LocalDateTime t = now.minusMinutes(Math.max(1, minutesAgo));
+        LocalDateTime midnight = now.toLocalDate().atStartOfDay();
+        return t.isBefore(midnight) ? midnight : t;
     }
 }

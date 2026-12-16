@@ -41,7 +41,9 @@ public class ApiRouter {
         boolean init = DatabaseInitializer.isInitialized(db);
         String seeded = init ? sv.ctx.ops.setting("seeded_on") : null;
         String realToday = java.time.LocalDate.now().toString();
-        if (force || !init || !realToday.equals(seeded)) {
+        // a new APK with different demo data (schema_version) re-seeds too, even on the same day
+        boolean stale = init && !String.valueOf(DatabaseInitializer.SCHEMA_VERSION).equals(sv.ctx.ops.setting("schema_version"));
+        if (force || !init || stale || !realToday.equals(seeded)) {
             String user = init ? sv.ctx.ops.setting("current_user") : null;
             clock.setOffsetDays(0);
             DatabaseInitializer.recreate(db);

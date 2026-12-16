@@ -88,7 +88,7 @@ Requirements: JDK 17+, Android SDK (platform 35). `local.properties` with `sdk.d
 ./gradlew :desktop:run              # same app in a browser at http://localhost:8080
 ```
 
-## Run it on testmuAI( (or any online emulator)
+## Run it on testmuAI (or any online emulator)
 
 1. Go to https://www.testmuai.com/android-emulator-online/  Sign up or sign in
 2. Click Real Devices; ensure the platform is Android. 
@@ -96,8 +96,12 @@ Requirements: JDK 17+, Android SDK (platform 35). `local.properties` with `sdk.d
    is created and seeded on first launch.
 4. Open the app. Allow notifications when Android asks, so check-ins, Whoops Reports and doses show up as
    real notifications.
-5. Share the Appetize app link with your class or instructor.
+5. Share the emulator's app link with your class or instructor (testmuAI, Appetize and similar sites all give one).
 
 The APK has no native code, so it runs on both x86 and ARM emulators, Android 8.0 (API 26) and newer.
+It is signed with the standard debug key (APK Signature Scheme v2, all Android 7+ devices accept it), so emulator sites install it as is.
+Pick an Android 10 or newer device if the site lets you choose: the screens run in the system WebView,
+and very old, never-updated WebViews (some Android 8/9 images) lay out spacing less neatly, although every
+flow still works.
 Other options that accept an APK the same way: a local Android Studio emulator (`adb install app-debug.apk`),
 or any physical Android phone (allow "install unknown apps").
